@@ -101,3 +101,13 @@ class InputValidator:
 # 【bound method 与 function】spec.loader.exec_module 是 bound method（self 已绑到 loader 实例），
 #   spec_from_file_location 是普通 function（没有 self）。语法一样，差别只在点左边是实例还是模块。
 #   方法查找会沿继承链往上找（exec_module 实为父类 _LoaderBasics 定义），但点号写法不变。
+# ==== 学习笔记（spec / except as / !r 三问，随问随记）====
+# 【spec = 规格书，只登记不读文件】ModuleSpec 是"计划书"不是"货"：填好名字、货源路径、搬运工
+#   就算造完——文件不存在也能造出 spec（实测路径乱写照样返回对象），因为登记阶段根本不碰磁盘。
+#   真正读文件是第 3 步 exec_module 搬运工的事，那时文件不存在才会炸。
+# 【except Exception as e 三件套】except 子句 = 捕网，Exception = 基类网（几乎所有运行时错误都
+#   捞得进来），as e = 给捞到的东西起名，e 是异常对象不是字符串——想报名字用 type(e).__name__
+#   （如 ZeroDivisionError），想报原因用 str(e)（如 "division by zero"）。
+# 【result!r = repr 双视角】print 直接打是 str 视角（给人看），加 !r 是 repr 视角（给调试看，
+#   引号、转义都原样显形）："yes" 会带引号显示，'1' 与 1 一眼分清——契约检查（is not True and
+#   is not False）要的就是"假布尔"无处遁形，所以警告里用 {result!r}。

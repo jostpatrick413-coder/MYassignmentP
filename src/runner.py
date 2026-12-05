@@ -104,5 +104,18 @@ def extract_crash_location(stderr_text):
 #   (.+) = 括号 1 号兜住"任意字符、至少 1 个"（文件名）；(\d+) = 括号 2 号兜住"至少 1 个数字"（行号）；
 #   ', in ' = 收尾的路标。实例：'  File "x.py", line 3, in <module>' → group(1)="x.py"，group(2)="3"。
 # 【group 取货】括号 = 捕鼠夹，group(1) 是 1 号夹兜住的东西。夹到的行号还是字符串，int() 转成数字。
-# 【match ≠ search】match 只从行首开始量（^ 等于再钉一遍）；search 是满行找。这里必须用 match：
-#   异常消息行或源码行里若碰巧出现 "File" 字样，search 会误伤。
+# 【match ≠ search（实测修订）】match 只从行首开始量；search 满行找——但本模板自带 ^ 锚点，
+#   而 ^ 在 search 里同样只认字符串开头（没开 MULTILINE 时），两种写法此处效果其实相同
+#   （实测：中间夹着 "File" 字样的源码行，search 也是 False）。选 match 的理由是语义更诚实：
+#   "这一行符不符合 File 行模板"本该用 match 表达。旧笔记"search 会误伤"的说法经实测不成立，特此修正。
+# ==== 学习笔记（errors=replace 解剖，随问随记）====
+# 【errors 管"解码失败怎么办"】子进程往 stdout 写的是字节流，父进程按 encoding 的密码本解码成字符串。
+#   字节不是合法 UTF-8 时：errors="strict"（默认）抛 UnicodeDecodeError，且 text=True 下它炸在
+#   subprocess 内部的读线程里（"Exception in thread" 转储，比普通崩溃更难看，输出照样丢）；
+#   errors="replace" 用 U+FFFD（� 替换符）顶替坏字节、保住其余部分——实测 b'ok\xff\xfe end' 解成
+#   'ok�� end'。裁判不能被选手的脏输出打死，保险丝就该放在这里。
+# 【分工口诀 v2】env 管子进程"按什么密码本编码"，encoding 管父进程"按什么密码本解码"，
+#   errors 管"解码失败怎么办"——编码、解码、兜底三关各司其职。
+# 【转义层的教训】演示时反斜杠在传输层被吃一层：\\n 变 \n、\\xff 变 \xff，子进程收到坏字节
+#   直接报错、stdout 空。多层转义（JSON→bash→Python）每过一层都可能吃一次反斜杠——
+#   查编码问题先 repr() 看原始长相。
