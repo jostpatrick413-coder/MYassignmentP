@@ -1,11 +1,15 @@
 # main.py —— OJ 本地样例测试器 v1.2 的入口
 import argparse
 import os
+import sys
 from src.generator import DataGenerator
 from src.runner import CodeRunner, extract_crash_location
 from src.analyzer import ComplexityAnalyzer
 from src.checker import Comparator
 from src.validator import InputValidator
+
+sys.stdout.reconfigure(encoding="utf-8")  # 输出钉死 UTF-8：重定向/管道/非中文系统下不再乱码
+sys.stderr.reconfigure(encoding="utf-8")  # 报错（argparse 的 usage 提示）同样统一
 
 SCALES = [300, 1000, 2000]   # 复杂度分析的三档规模（小/中/大）
 
@@ -57,10 +61,10 @@ def main():
     code_path = args.code or (f"{args.pid}.py" if args.pid else "examples/demo_solution.py")
     if not os.path.exists(code_path):
         print(f"找不到待测代码: {code_path}（约定：按题号命名，如 30012.py）")
-        return
+        sys.exit(1)
     if args.validator and not os.path.exists(args.validator):
         print(f"找不到校验器: {args.validator}（脚本需定义 is_valid(输入文本) 函数）")
-        return
+        sys.exit(1)
 
     print("=== OJ 本地样例测试器 (v1.2) ===")
     print()
@@ -75,7 +79,7 @@ def main():
         if not os.path.exists(brute_path):
             print(f"找不到裁判: {brute_path}")
             print("对拍需要一份你确信正确的解：把你 AC 过的代码存进 solutions/（文件名 = 题号）")
-            return
+            sys.exit(1)
         Comparator(generator, rounds=20, small_n=5, timeout=args.timeout, validator=validator).check(code_path, brute_path)
         return
 
@@ -211,3 +215,11 @@ if __name__ == "__main__":
 #   与 --alphabet 一模一样的接法——main 的职责就是"把旋钮递给生成器"，模板内部怎么摆是 generator 的事。
 # 【开关的 help 要写代价】"--rows 失效"直接写进 --header 的帮助文案：约定优于配置，但"旋钮失效"
 #   必须预先声明，用户才知道这个开关的完整语义。
+# ==== 学习笔记（用户实测修复轮，本轮新增）====
+# 【stdout 乱码根因】print 写出去的是字节，编码规则跟着运行环境走（中文 Windows=GBK）。
+#   自己在 GBK 终端里看一切正常；但输出一旦被管道/重定向接走、或跑在 UTF-8 环境，
+#   看的人按 UTF-8 解码 GBK 字节 = 满屏乱码。reconfigure(encoding="utf-8") 把"说出口"钉死为 UTF-8。
+#   子进程侧早有 env/encoding 双保险（runner 里），缺的正是 main 自己这一环。
+# 【退出码 = 程序的成绩单】0 = 成功，非 0 = 失败。之前"找不到代码/裁判"只 print 提示就 return，
+#   成绩单还是 0——外部脚本 if python main.py ... 会误以为成功。sys.exit(1) 把失败如实上报：
+#   提示照打、成绩单同步改。卫语句拦门口 = 礼貌地说明 + 诚实地失败。
