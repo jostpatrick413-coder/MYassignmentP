@@ -107,7 +107,7 @@ def main():
         status, elapsed, output = runner.run_test(input_str)  # 核心：调用你的 runner
 
         if status == "Finished":
-            print(f"[通过] 耗时: {elapsed:.4f}s")
+            print(f"[正常结束] 耗时: {elapsed:.4f}s")
             print(f"程序输出: {output}")
         elif status.startswith("RE"):
             error_name = status.split("(", 1)[1].rstrip(")")  # 括号里是具体异常类型
@@ -223,3 +223,8 @@ if __name__ == "__main__":
 # 【退出码 = 程序的成绩单】0 = 成功，非 0 = 失败。之前"找不到代码/裁判"只 print 提示就 return，
 #   成绩单还是 0——外部脚本 if python main.py ... 会误以为成功。sys.exit(1) 把失败如实上报：
 #   提示照打、成绩单同步改。卫语句拦门口 = 礼貌地说明 + 诚实地失败。
+# ==== 学习笔记（外部评审修复轮，本轮新增，精简版）====
+# 【[通过]→[正常结束]】普通测试模式没有"正确答案"可比：正常跑完 ≠ 做对了题。
+#   旧文案"[通过]"会让用户误以为答案已被验证（外部评审 Kimi 指出）。对拍模式真有裁判逐字比对，
+#   那里的"[通过]"名副其实、保留不动。本模式的诚实说法是"[正常结束]"——只报告
+#   "程序运行得怎么样"；答案对不对，要靠对拍或自己手算。
