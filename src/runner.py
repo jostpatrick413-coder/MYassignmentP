@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 import time
 import re
 
@@ -12,7 +13,7 @@ class CodeRunner:
         start_time = time.time()
         try:
             result = subprocess.run(   #终端py运行code
-                ['python', self.code_path],
+                [sys.executable, self.code_path],  # 用运行本工具的同一个解释器：macOS/Linux 可能没有 python 命令，虚拟环境也不会跑错
                 input=input_data,
                 text=True,             #按文本输入数据，并捕获输出
                 capture_output=True,

@@ -29,6 +29,12 @@ class DataGenerator:
         # （符号模式下掷的是 alphabet 里的字符；本函数同时供对拍与复杂度分析用，同样吃这个旋钮）
         return [self._roll_value() for _ in range(n)]
 
+    def generate_sized_input(self, n):
+        # 造一份规模为 n 的随机输入文本（对拍与复杂度分析用）。
+        # 首行参数模式必须带上第一行 N，否则待测代码会把第一个数据误当成 N
+        line = " ".join(map(str, self.generate_array(n)))
+        return f"{n}\n{line}" if self.header else line
+
     def generate_grid(self, rows):
         # 造 rows 行的矩阵：cols 固定则每行一样多；cols 是范围则每行各自掷（参差不齐的不定行）
         if isinstance(self.cols, tuple):

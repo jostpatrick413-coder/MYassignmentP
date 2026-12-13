@@ -15,6 +15,7 @@ class Comparator:
         self.validator = validator   # 可选：用户写的合法性校验器（None = 不校验）
 
     def check(self, code_path, brute_path):
+        # 返回 True = 全部比对一致；False = 抓到 WA/PE/RE/TLE，或一组都没比成（main 据此给退出码）
         print("=== 对拍模式 (WA / PE 检测) ===")
         print(f"待测代码: {code_path}")
         print(f"暴力解(裁判): {brute_path}")
@@ -39,7 +40,7 @@ class Comparator:
                 print(f"第 {i} 组: 待测={s1}，暴力解={s2}")
                 print(f"输入数据: {input_str}")
                 print("对拍中止：先修掉 RE/TLE 再来抓 WA")
-                return
+                return False
 
             if out1 != out2:  # 逐字比对：连多空格、多换行都算不一致
                 if normalize(out1) == normalize(out2):
@@ -55,19 +56,19 @@ class Comparator:
                     print(f"输入数据: {input_str}")
                     print(f"暴力解输出(期望): {out2}")
                     print(f"待测代码输出(实际): {out1}")
-                return
+                return False
             compared += 1
 
         if compared == 0:
             print("[警告] 0 组完成比对：全部数据都没通过校验/裁判自检，先检查暴力解与数据约束")
-        else:
-            print(f"[通过] {compared} 组随机样例逐字全部一致，未抓到 WA/PE")
+            return False
+        print(f"[通过] {compared} 组随机样例逐字全部一致，未抓到 WA/PE")
+        return True
 
     def _obtain_valid_input(self, brute_runner):
         # 造数据 + 两道质量关：校验器（人写的谓词）先审，裁判（AC 代码）当探针再验
         for _ in range(10):   # 每组最多重造 10 次
-            arr = self.generator.generate_array(self.small_n)
-            input_str = " ".join(map(str, arr))
+            input_str = self.generator.generate_sized_input(self.small_n)   # --header 时自带第一行 N
             if self.validator and not self.validator.validate(input_str):
                 print("[校验未通过] 重造")
                 continue
