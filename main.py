@@ -53,9 +53,13 @@ def main():
     parser.add_argument("--timeout", type=float, default=2.0, help="单组超时阈值（秒）")
     parser.add_argument("--check", action="store_true", help="开启对拍模式（WA / PE 检测）")
     parser.add_argument("--brute", default=None, help="对拍裁判（暴力解）路径，缺省按 --pid 找 solutions/<题号>.py")
-    parser.add_argument("--pid", type=int, default=None, help="题号：按约定自动定位待测代码与裁判")
+    parser.add_argument("--pid", default=None, help="题号：按约定自动定位待测代码与裁判（原样保留前导零，如 03726）")
     parser.add_argument("--validator", default=None, help="校验器脚本路径：需定义 is_valid(输入文本) → True/False，不合法数据自动重造")
     args = parser.parse_args()   # 解析：命令行原始字符串对照规则，结果装进 args 托盘
+    if args.alphabet is None and args.min > args.max:   # 参数之间的矛盾 type= 管不到，解析完再查
+        parser.error(f"--min ({args.min}) 不能大于 --max ({args.max})")
+    if args.timeout <= 0:
+        parser.error(f"--timeout 必须大于 0（收到: {args.timeout}）")
 
     # 待测代码三选一：--code 显式给 > 按 --pid 拼 "题号.py" > 默认 demo
     code_path = args.code or (f"{args.pid}.py" if args.pid else "examples/demo_solution.py")
@@ -80,7 +84,9 @@ def main():
             print(f"找不到裁判: {brute_path}")
             print("对拍需要一份你确信正确的解：把你 AC 过的代码存进 solutions/（文件名 = 题号）")
             sys.exit(1)
-        Comparator(generator, rounds=20, small_n=5, timeout=args.timeout, validator=validator).check(code_path, brute_path)
+        ok = Comparator(generator, rounds=20, small_n=5, timeout=args.timeout, validator=validator).check(code_path, brute_path)
+        if not ok:
+            sys.exit(1)   # 没通过就如实上报，脚本里可用 && 或 $? 判断
         return
 
     test_cases = generator.generate_edge_cases()       # 9 组边界用例（矩形模型，形状按旋钮掷）

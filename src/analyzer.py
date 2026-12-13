@@ -12,7 +12,7 @@ class ComplexityAnalyzer:
         baseline = self._measure_baseline()  # 先测出"与数据量无关"的固定开销
         times = []
         for n in scales:
-            input_str = " ".join(map(str, self.generator.generate_array(n)))
+            input_str = self.generator.generate_sized_input(n)
             best = float("inf")
             status = "Finished"
             for _ in range(self.repeat):
@@ -32,7 +32,7 @@ class ComplexityAnalyzer:
 
     def _measure_baseline(self):
         # 用最小规模测固定开销（主要是子进程启动），后续从每档耗时里扣掉
-        input_str = " ".join(map(str, self.generator.generate_array(10)))
+        input_str = self.generator.generate_sized_input(10)
         best = float("inf")
         for _ in range(self.repeat):
             s, t, _ = self.runner.run_test(input_str)
